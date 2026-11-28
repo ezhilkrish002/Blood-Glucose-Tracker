@@ -57,7 +57,7 @@ export default function ReadingsPage() {
 
       setLoading(true);
       try {
-        const params = { page, limit: 10 };
+        const params = { page, limit: 20 };
         if (filterMode === 'date' && dateFilter) params.date = dateFilter;
         if (filterMode === 'month' && monthFilter) params.month = monthFilter;
         if (filterMode === 'range' && rangeReady) {

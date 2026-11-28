@@ -21,9 +21,10 @@ export default function LoginPage() {
   const onSubmit = async (values) => {
     setLoading(true);
     try {
-      await login(values);
+      const res = await login(values);
       toast.success('Welcome back');
-      navigate('/dashboard', { replace: true });
+      const role = res?.data?.user?.role;
+      navigate(role === 'DOCTOR' ? '/patients' : '/dashboard', { replace: true });
     } catch (err) {
       toast.error(err.message || 'Login failed');
     } finally {

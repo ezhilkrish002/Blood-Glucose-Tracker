@@ -30,6 +30,12 @@ export default function ProfilePage() {
             <dd className="mt-1 text-base font-medium text-text">{user?.email}</dd>
           </div>
           <div>
+            <dt className="text-sm text-muted">Role</dt>
+            <dd className="mt-1 text-base font-medium text-text">
+              {user?.role === 'DOCTOR' ? 'Doctor' : 'Patient'}
+            </dd>
+          </div>
+          <div>
             <dt className="text-sm text-muted">Member since</dt>
             <dd className="mt-1 text-base font-medium text-text">
               {user?.createdAt

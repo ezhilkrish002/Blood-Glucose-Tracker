@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import LoadingSpinner from '../common/LoadingSpinner';
 
 export default function AuthLayout() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isDoctor, loading } = useAuth();
 
   if (loading) {
     return (
@@ -15,7 +15,7 @@ export default function AuthLayout() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={isDoctor ? '/patients' : '/dashboard'} replace />;
   }
 
   return (

@@ -17,6 +17,11 @@ const registerSchema = z
       .string({ required_error: 'Password is required.' })
       .min(8, 'Password must be at least 8 characters.'),
     confirmPassword: z.string({ required_error: 'Please confirm your password.' }),
+    role: z
+      .enum(['PATIENT', 'DOCTOR'], {
+        errorMap: () => ({ message: 'Please select Patient or Doctor.' }),
+      })
+      .default('PATIENT'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match.',

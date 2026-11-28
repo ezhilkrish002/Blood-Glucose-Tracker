@@ -9,6 +9,7 @@ function sanitizeUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role || 'PATIENT',
     createdAt: user.createdAt,
   };
 }
@@ -29,7 +30,7 @@ function getCookieOptions() {
   };
 }
 
-async function register({ name, email, password }) {
+async function register({ name, email, password, role = 'PATIENT' }) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
     throw new AppError('An account with this email already exists.', 409, [
@@ -37,6 +38,7 @@ async function register({ name, email, password }) {
     ]);
   }
 
+  const selectedRole = role === 'DOCTOR' ? 'DOCTOR' : 'PATIENT';
   const hashed = await bcrypt.hash(password, env.bcryptSaltRounds);
 
   const user = await prisma.user.create({
@@ -44,6 +46,7 @@ async function register({ name, email, password }) {
       name,
       email,
       password: hashed,
+      role: selectedRole,
     },
   });
 
@@ -70,7 +73,7 @@ async function login({ email, password }) {
 async function getMe(userId) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 
   if (!user) {

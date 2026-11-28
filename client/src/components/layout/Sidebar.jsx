@@ -6,18 +6,25 @@ import {
   UserRound,
   LogOut,
   Droplets,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-const links = [
+const patientLinks = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/readings', label: 'My Readings', icon: ListOrdered },
   { to: '/reports', label: 'Reports', icon: BarChart3 },
   { to: '/profile', label: 'Profile', icon: UserRound },
 ];
 
+const doctorLinks = [
+  { to: '/patients', label: 'Patients', icon: Users },
+  { to: '/profile', label: 'Profile', icon: UserRound },
+];
+
 export default function Sidebar({ onNavigate }) {
-  const { logout } = useAuth();
+  const { logout, isDoctor } = useAuth();
+  const links = isDoctor ? doctorLinks : patientLinks;
 
   return (
     <aside className="flex h-full w-64 flex-col border-r border-border bg-surface">
@@ -27,7 +34,9 @@ export default function Sidebar({ onNavigate }) {
         </div>
         <div>
           <p className="font-display text-lg font-semibold leading-none text-text">Sweety</p>
-          <p className="mt-1 text-[11px] text-muted">Glucose Tracker</p>
+          <p className="mt-1 text-[11px] text-muted">
+            {isDoctor ? 'Doctor Portal' : 'Glucose Tracker'}
+          </p>
         </div>
       </div>
 

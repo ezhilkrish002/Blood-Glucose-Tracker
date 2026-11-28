@@ -10,22 +10,31 @@ const DEMO_USERS = [
   {
     name: 'Sweety Demo',
     email: 'demo@sweety.app',
+    role: 'PATIENT',
     seedOffset: 0,
     fullHistory: true,
   },
   {
     name: 'Alex Rivera',
     email: 'alex@sweety.app',
+    role: 'PATIENT',
     seedOffset: 50,
     fullHistory: false,
   },
   {
     name: 'Jordan Lee',
     email: 'jordan@sweety.app',
+    role: 'PATIENT',
     seedOffset: 90,
     fullHistory: false,
   },
 ];
+
+const DEMO_DOCTOR = {
+  name: 'Dr. Priya Sharma',
+  email: 'doctor@sweety.app',
+  role: 'DOCTOR',
+};
 
 const SLOTS = ['MORNING', 'AFTER_BREAKFAST', 'AFTER_LUNCH', 'AFTER_DINNER'];
 
@@ -50,19 +59,21 @@ function shiftDays(baseDate, days) {
   return d;
 }
 
-async function upsertDemoUser({ name, email }) {
+async function upsertDemoUser({ name, email, role = 'PATIENT' }) {
   const hashed = await bcrypt.hash(DEMO_PASSWORD, 12);
 
   return prisma.user.upsert({
     where: { email },
     update: {
       name,
+      role,
       // Keep existing password hash if user already exists — do not overwrite
     },
     create: {
       name,
       email,
       password: hashed,
+      role,
     },
   });
 }
@@ -149,11 +160,34 @@ async function seed() {
 
   const today = todayDateOnly();
   let totalOps = 0;
+  const patients = [];
 
   for (const demo of DEMO_USERS) {
     const user = await upsertDemoUser(demo);
-    console.log(`Demo user ready: ${user.email}`);
+    console.log(`Demo patient ready: ${user.email}`);
+    patients.push(user);
     totalOps += await seedUserReadings(user, demo);
+  }
+
+  const doctor = await upsertDemoUser(DEMO_DOCTOR);
+  console.log(`Demo doctor ready: ${doctor.email}`);
+
+  // Assign Alex and Jordan to the doctor (leave primary demo unassigned by default)
+  for (const patient of patients.slice(1)) {
+    await prisma.doctorPatient.upsert({
+      where: {
+        doctor_patient_unique: {
+          doctorId: doctor.id,
+          patientId: patient.id,
+        },
+      },
+      update: {},
+      create: {
+        doctorId: doctor.id,
+        patientId: patient.id,
+      },
+    });
+    console.log(`Assigned ${patient.email} → ${doctor.email}`);
   }
 
   console.log(`Sample readings upserted (approx ${totalOps} operations).`);
@@ -164,8 +198,9 @@ async function seed() {
   console.log('----------------------------------------');
   console.log(`  Password: ${DEMO_PASSWORD}`);
   for (const demo of DEMO_USERS) {
-    console.log(`  ${demo.name.padEnd(14)} ${demo.email}`);
+    console.log(`  PATIENT  ${demo.name.padEnd(14)} ${demo.email}`);
   }
+  console.log(`  DOCTOR   ${DEMO_DOCTOR.name.padEnd(14)} ${DEMO_DOCTOR.email}`);
   console.log('========================================');
   console.log('');
   console.log('Seed completed successfully. Safe to re-run (idempotent).');

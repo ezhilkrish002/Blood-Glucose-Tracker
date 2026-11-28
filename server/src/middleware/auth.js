@@ -20,7 +20,7 @@ const authenticate = asyncHandler(async (req, res, next) => {
 
   const user = await prisma.user.findUnique({
     where: { id: decoded.userId },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
   });
 
   if (!user) {
@@ -31,4 +31,13 @@ const authenticate = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { authenticate };
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return next(new AppError('You do not have permission to access this resource.', 403));
+    }
+    return next();
+  };
+}
+
+module.exports = { authenticate, requireRole };

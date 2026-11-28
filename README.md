@@ -22,6 +22,8 @@ This repository contains the Sweety application — React frontend, Express/Post
 - Daily, month-to-date, and previous-month reports
 - Monthly glucose trend chart (Recharts)
 - Responsive dashboard with desktop sidebar and mobile navigation
+- Doctor role with patient assignment and read-only patient reports
+- Pagination on readings (`page`, `limit`, default 20)
 - Idempotent demo seed script
 - Backend test suite (Jest + Supertest)
 
@@ -256,15 +258,16 @@ cd server
 npm run db:seed
 ```
 
-Creates / updates three demo users (shared password `Sweety@123`):
+Creates / updates demo users (shared password `Sweety@123`):
 
-| Name | Email |
-| --- | --- |
-| Sweety Demo | `demo@sweety.app` |
-| Alex Rivera | `alex@sweety.app` |
-| Jordan Lee | `jordan@sweety.app` |
+| Role | Name | Email |
+| --- | --- | --- |
+| Patient | Sweety Demo | `demo@sweety.app` |
+| Patient | Alex Rivera | `alex@sweety.app` |
+| Patient | Jordan Lee | `jordan@sweety.app` |
+| Doctor | Dr. Priya Sharma | `doctor@sweety.app` |
 
-Also upserts sample readings (fuller history for the primary demo user).
+Alex and Jordan are pre-assigned to the doctor account. Sample readings are seeded for patients.
 
 Safe to run multiple times — it will not create duplicate demo users or duplicate readings.
 
@@ -306,11 +309,18 @@ npm run dev
 
 Password for all demo accounts: `Sweety@123`
 
-| Name | Email |
-| --- | --- |
-| Sweety Demo | `demo@sweety.app` |
-| Alex Rivera | `alex@sweety.app` |
-| Jordan Lee | `jordan@sweety.app` |
+| Role | Name | Email |
+| --- | --- | --- |
+| Patient | Sweety Demo | `demo@sweety.app` |
+| Patient | Alex Rivera | `alex@sweety.app` |
+| Patient | Jordan Lee | `jordan@sweety.app` |
+| Doctor | Dr. Priya Sharma | `doctor@sweety.app` |
+
+### Doctor access
+
+- Doctors can assign patients and view only those patients’ readings/reports
+- Patient self-service pages (dashboard / readings / reports) stay patient-only
+- Doctor portal entry: `/patients`
 
 ---
 
@@ -339,7 +349,7 @@ All JSON responses follow:
 
 | Method | Endpoint | Description |
 | --- | --- |
-| GET | `/api/readings` | List (`date`, `month`, `page`, `limit`) |
+| GET | `/api/readings` | List (`date`, `month`, `from`, `to`, `page`, `limit`; default `limit=20`) |
 | GET | `/api/readings/:id` | Get one (owner only) |
 | POST | `/api/readings` | Create |
 | PUT | `/api/readings/:id` | Update (owner only) |
@@ -355,6 +365,18 @@ All JSON responses follow:
 | GET | `/api/reports/chart?date=YYYY-MM-DD` | Chart series for selected month |
 | GET | `/api/reports/chart?from=YYYY-MM-DD&to=YYYY-MM-DD` | Chart series for a custom date range |
 
+### Doctor (role `DOCTOR` required)
+
+| Method | Endpoint | Description |
+| --- | --- |
+| GET | `/api/doctor/patients` | Assigned patients |
+| GET | `/api/doctor/patients/search` | Search unassigned patients (`q`, `page`, `limit`) |
+| POST | `/api/doctor/patients/:patientId/assign` | Assign patient |
+| DELETE | `/api/doctor/patients/:patientId` | Unassign patient |
+| GET | `/api/doctor/patients/:patientId` | Patient summary |
+| GET | `/api/doctor/patients/:patientId/readings` | Patient readings (`page`, `limit`, filters) |
+| GET | `/api/doctor/patients/:patientId/reports/*` | Patient daily / MTD / monthly / chart reports |
+
 ---
 
 ## Authentication and security
@@ -367,6 +389,7 @@ All JSON responses follow:
 - CORS restricted to `CLIENT_URL` with credentials
 - Rate limiting on auth and global routes
 - Ownership enforced in every reading/report query
+- Doctor access limited to assigned patients only
 - Composite unique index `(userId, date, slot)`
 - DB check constraint on glucose range `40–600`
 - Cascade delete: removing a user removes their readings

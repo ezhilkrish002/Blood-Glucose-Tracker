@@ -2,9 +2,25 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import { Stethoscope, UserRound } from 'lucide-react';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { useAuth } from '../context/AuthContext';
+
+const ROLE_OPTIONS = [
+  {
+    value: 'PATIENT',
+    label: 'Patient',
+    description: 'Log readings and view your own reports.',
+    icon: UserRound,
+  },
+  {
+    value: 'DOCTOR',
+    label: 'Doctor',
+    description: 'Assign patients and review their reports.',
+    icon: Stethoscope,
+  },
+];
 
 export default function RegisterPage() {
   const { register: registerUser } = useAuth();
@@ -14,6 +30,7 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     setError,
     formState: { errors },
   } = useForm({
@@ -22,17 +39,26 @@ export default function RegisterPage() {
       email: '',
       password: '',
       confirmPassword: '',
+      role: 'PATIENT',
     },
   });
 
   const password = watch('password');
+  const selectedRole = watch('role');
 
   const onSubmit = async (values) => {
     setLoading(true);
     try {
-      await registerUser(values);
+      const res = await registerUser({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+        role: values.role,
+      });
       toast.success('Account created');
-      navigate('/dashboard', { replace: true });
+      const role = res?.data?.user?.role;
+      navigate(role === 'DOCTOR' ? '/patients' : '/dashboard', { replace: true });
     } catch (err) {
       if (err.errors?.length) {
         err.errors.forEach((e) => {
@@ -51,10 +77,53 @@ export default function RegisterPage() {
         Create your account
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Start logging glucose readings in minutes.
+        Choose your role, then start using Sweety.
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4" noValidate>
+        <div className="space-y-2">
+          <p className="block text-sm font-medium text-text">Account type</p>
+          <input type="hidden" {...register('role', { required: 'Please select a role.' })} />
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ROLE_OPTIONS.map((option) => {
+              const Icon = option.icon;
+              const active = selectedRole === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() =>
+                    setValue('role', option.value, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                  className={`rounded-2xl border px-3.5 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                    active
+                      ? 'border-primary bg-secondary/40 shadow-sm'
+                      : 'border-border bg-surface hover:bg-background'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                        active ? 'bg-primary text-white' : 'bg-background text-muted'
+                      }`}
+                    >
+                      <Icon size={16} />
+                    </span>
+                    <span className="font-medium text-text">{option.label}</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">{option.description}</p>
+                </button>
+              );
+            })}
+          </div>
+          {errors.role?.message && (
+            <p className="text-sm text-danger">{errors.role.message}</p>
+          )}
+        </div>
+
         <Input
           label="Full name"
           autoComplete="name"
