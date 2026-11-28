@@ -43,7 +43,7 @@ function monthBounds(monthStr) {
 }
 
 export default function ReportsPage() {
-  const [mode, setMode] = useState('daily');
+  const [mode, setMode] = useState('monthly');
   const [date, setDate] = useState(todayISO());
   const [month, setMonth] = useState(monthParam(todayISO()));
   const [fromFilter, setFromFilter] = useState('');
