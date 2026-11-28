@@ -1,21 +1,11 @@
 # Blood-Glucose-Tracker (Sweety)
 
-A production-style full-stack web app where a diabetes patient records up to 4 blood glucose readings a day and views daily and monthly reports.
+A full-stack web app where a diabetes patient records up to 4 blood glucose readings a day and views daily and monthly reports.
 
 **Product name:** Sweety  
 **Tagline:** Your daily companion for healthier habits.
 
-This repository contains the complete Sweety application — React frontend, Express/PostgreSQL backend, Prisma migrations, demo seed data, and backend tests.
-
----
-
-## Project objectives
-
-- Deliver a complete, maintainable monorepo that a hiring manager can clone, configure, run, and test without assistance
-- Enforce glucose business rules on both frontend and backend
-- Keep user data isolated with JWT cookie authentication and ownership checks
-- Provide daily, month-to-date, and previous-month reports with correct calendar math
-- Prefer safe database migrations over destructive schema shortcuts
+This repository contains the Glucode tracker application — React frontend, Express/PostgreSQL backend, Prisma migrations, demo seed data, and backend tests.
 
 ---
 
@@ -63,7 +53,7 @@ Client (React)  --HTTPS/cookies-->  Express API  -->  Prisma  -->  PostgreSQL
 ## Folder structure
 
 ```
-sweety/
+Blood-Glucose-Tracker/
 ├── client/                 # React + Vite frontend
 │   └── src/
 │       ├── components/
@@ -103,14 +93,11 @@ sweety/
 
 ### Option A — Docker Compose (recommended)
 
-Docker Compose starts Postgres 16 and creates `sweety_db`.
+Docker Compose starts Postgres 16 and creates `db_name`.
 
 **Important:** this project maps the container to host port **5433** by default so it does not collide with an existing local PostgreSQL service on 5432.
 
-**macOS / Linux / Windows PowerShell:**
-
 ```bash
-cd sweety
 docker compose up -d
 ```
 
@@ -128,15 +115,15 @@ Create the database manually:
 
 ```powershell
 $env:PGPASSWORD="your_password"
-psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE sweety_db;"
+psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE db_name;"
 ```
 
 **macOS / Linux:**
 
 ```bash
-createdb sweety_db
+createdb db_name
 # or
-psql -U postgres -c "CREATE DATABASE sweety_db;"
+psql -U postgres -c "CREATE DATABASE db_name;"
 ```
 
 Then set `DATABASE_URL` in `server/.env` to match your credentials and port.
@@ -148,14 +135,14 @@ Then set `DATABASE_URL` in `server/.env` to match your credentials and port.
 ### Backend
 
 ```bash
-# from sweety/server
-cp .env.example .env
+# from project root
+cp server/.env.example server/.env
 ```
 
 **PowerShell:**
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item server\.env.example server\.env
 ```
 
 Key variables:
@@ -174,7 +161,7 @@ Key variables:
 Default Docker URL:
 
 ```env
-DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/sweety_db?schema=public"
+DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/db_name?schema=public"
 ```
 
 ### Frontend
@@ -193,12 +180,9 @@ VITE_API_URL=http://localhost:5000
 
 ## Installation
 
-From the `sweety/` directory:
-
-**PowerShell / macOS / Linux:**
+From the project root:
 
 ```bash
-cd sweety
 npm install --prefix server
 npm install --prefix client
 ```
@@ -272,7 +256,7 @@ npm run db:seed
 
 Creates / updates:
 
-- **Name:** Sweety Demo
+- **Name:**  Demo
 - **Email:** `demo@sweety.app`
 - **Password:** `Sweety@123`
 
@@ -306,7 +290,6 @@ App: `http://localhost:5173`
 ### From repo root (optional)
 
 ```bash
-cd sweety
 npm install
 npm run dev
 ```
@@ -337,7 +320,7 @@ All JSON responses follow:
 ### Authentication
 
 | Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
+| --- | --- |
 | POST | `/api/auth/register` | No | Create account |
 | POST | `/api/auth/login` | No | Login, set HTTP-only cookie |
 | POST | `/api/auth/logout` | Yes | Clear auth cookie |
@@ -346,7 +329,7 @@ All JSON responses follow:
 ### Readings
 
 | Method | Endpoint | Description |
-| --- | --- | --- |
+| --- | --- |
 | GET | `/api/readings` | List (`date`, `month`, `page`, `limit`) |
 | GET | `/api/readings/:id` | Get one (owner only) |
 | POST | `/api/readings` | Create |
@@ -356,7 +339,7 @@ All JSON responses follow:
 ### Reports
 
 | Method | Endpoint | Description |
-| --- | --- | --- |
+| --- | --- |
 | GET | `/api/reports/daily?date=YYYY-MM-DD` | Selected day |
 | GET | `/api/reports/month-to-date?date=YYYY-MM-DD` | Month start → selected date |
 | GET | `/api/reports/monthly?date=YYYY-MM-DD` | Entire previous calendar month |
@@ -408,18 +391,18 @@ Slots: Morning (Fasting), After Breakfast, After Lunch, After Dinner.
 
 ## Testing
 
-Uses a **separate** database (`sweety_test_db`) so development data is never wiped.
+Uses a **separate** database (`db_name`) so development data is never wiped.
 
 1. Ensure Postgres is running (Docker Compose recommended)
 2. Create the test database once:
 
 ```powershell
 $env:PGPASSWORD="password"
-psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE sweety_test_db;"
+psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE db_name;"
 ```
 
 ```bash
-PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE sweety_test_db;"
+PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE db_name;"
 ```
 
 3. Copy test env and migrate:
@@ -428,7 +411,7 @@ PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE sw
 cd server
 cp .env.test.example .env.test   # adjust if needed
 # PowerShell: Copy-Item .env.test.example .env.test
-$env:DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/sweety_test_db?schema=public"
+$env:DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/db_name?schema=public"
 npx prisma migrate deploy
 ```
 
@@ -456,18 +439,6 @@ Coverage includes authentication, reading validation, authorization (IDOR), and 
 
 ---
 
-## Assumptions and design decisions
-
-1. **Host port 5433 for Docker Postgres** — avoids conflicts with existing local PostgreSQL installs on Windows.
-2. **Date-only UTC storage** — readings store calendar dates without time-of-day; formatting uses UTC getters to prevent off-by-one day bugs.
-3. **Custom double-submit CSRF** — avoids deprecated `csurf` while protecting cookie-authenticated mutations; register/login are exempt so sessions can be established.
-4. **CSRF disabled in `NODE_ENV=test`** — keeps Supertest suites focused on business logic.
-5. **Max four readings/day** — enforced in a transaction with PostgreSQL advisory locks; the four-slot enum + unique constraint also makes a fifth reading impossible.
-6. **Edit flows exclude the current reading** from duplicate/slot checks.
-7. **No localStorage tokens** — auth state is cookie-based; the React app only stores the user profile in memory/context after `/api/auth/me`.
-
----
-
 ## Known limitations
 
 - No password reset / email verification flow
@@ -478,17 +449,6 @@ Coverage includes authentication, reading validation, authorization (IDOR), and 
 
 ---
 
-## Future improvements
-
-- Password reset and email verification
-- Exportable report PDFs
-- Target ranges and clinician notes
-- Progressive Web App / offline capture
-- Role-based access for caregivers
-- CI pipeline running migrations + tests against ephemeral Postgres
-
----
-
 ## License
 
-Prepared as a technical assessment submission. All rights reserved by the author unless otherwise agreed with the hiring organization.
+Private project. All rights reserved.
