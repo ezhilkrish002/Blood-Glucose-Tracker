@@ -56,3 +56,52 @@ select:-webkit-autofill {
 ::selection {
   background: color-mix(in srgb, var(--color-primary) 30%, white);
 }
+
+/* Auth panel transitions */
+@keyframes auth-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-mobile-panel,
+.auth-brand-copy {
+  animation: auth-fade-slide 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-overlay {
+  will-change: transform;
+}
+
+/* Keep form fully visible; scroll only if needed, without showing a scrollbar */
+.auth-scroll-panel {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge legacy */
+}
+
+.auth-scroll-panel::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none; /* Chrome/Safari */
+}
+
+.auth-side-form {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-mobile-panel,
+  .auth-brand-copy,
+  .auth-side-form,
+  .auth-overlay {
+    animation: none !important;
+    transition: none !important;
+  }
+}

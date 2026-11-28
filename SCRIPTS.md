@@ -10,8 +10,9 @@ Commands and usage only. Run from the project root unless a `cd` is shown.
 | --- | --- |
 | `npm run install:all` | Install server and client dependencies |
 | `npm install` | Install root workspace dependencies |
-| `npm run dev` | Start API + Vite frontend together |
-| `npm run dev:server` | Start API only (`http://localhost:5000`) |
+| `npm run dev` | Start API (`npm start`) + Vite frontend together |
+| `npm start` / `npm run start:server` | Start backend API only (`http://localhost:5000`) |
+| `npm run dev:server` | Same as start server (`npm start` in `server/`) |
 | `npm run dev:client` | Start frontend only (`http://localhost:5173`) |
 | `npm run db:setup` | Generate Prisma client, check DB, apply migrations |
 | `npm run db:migrate` | Create/apply a new Prisma migration (dev) |
@@ -22,16 +23,14 @@ Commands and usage only. Run from the project root unless a `cd` is shown.
 | `npm test` | Run backend Jest tests |
 | `npm run test:server` | Same as `npm test` |
 | `npm run build` | Build the React client for production |
-| `npm start` | Start the API in production mode |
-
 ---
 
 ## Server (`cd server`)
 
 | Command | Usage |
 | --- | --- |
-| `npm run dev` | Start API with nodemon |
-| `npm start` | Start API with Node |
+| `npm start` | Start the backend API (`http://localhost:5000`) |
+| `npm run dev` | Start API with nodemon (auto-reload) |
 | `npm run db:generate` | Generate Prisma Client |
 | `npm run db:migrate` | Interactive Prisma migrate (dev) |
 | `npm run db:deploy` | Deploy pending migrations |
@@ -72,5 +71,13 @@ Copy-Item client\.env.example client\.env
 npm run install:all
 npm run db:setup
 npm run db:seed
+cd server
+npm start
+```
+
+In another terminal:
+
+```bash
+cd client
 npm run dev
 ```

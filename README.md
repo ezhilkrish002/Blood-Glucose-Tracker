@@ -281,7 +281,7 @@ For a scripts-only reference, see [SCRIPTS.md](./SCRIPTS.md).
 
 ```bash
 cd server
-npm run dev
+npm start
 ```
 
 API: `http://localhost:5000`  
@@ -300,7 +300,8 @@ App: `http://localhost:5173`
 
 ```bash
 npm install
-npm run dev
+npm start          # backend API
+npm run dev:client # frontend (separate terminal)
 ```
 
 ---
@@ -468,7 +469,7 @@ Coverage includes authentication, reading validation, authorization (IDOR), and 
 | CORS errors | Confirm `CLIENT_URL` matches the Vite origin (`http://localhost:5173`). |
 | Prisma client not found | Run `npm run db:generate` inside `server/`. |
 | Docker not running | Start Docker Desktop, then `docker compose up -d`. |
-| Port already in use | Change `PORT` / Vite port, or stop the conflicting process. |
+| Port already in use (`EADDRINUSE :::5000`) | Another process is using port 5000. Stop it, then run `cd server && npm start` again. |
 
 ---
 
