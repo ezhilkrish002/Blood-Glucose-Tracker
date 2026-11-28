@@ -1,0 +1,76 @@
+# Scripts
+
+Commands and usage only. Run from the project root unless a `cd` is shown.
+
+---
+
+## Root
+
+| Command | Usage |
+| --- | --- |
+| `npm run install:all` | Install server and client dependencies |
+| `npm install` | Install root workspace dependencies |
+| `npm run dev` | Start API + Vite frontend together |
+| `npm run dev:server` | Start API only (`http://localhost:5000`) |
+| `npm run dev:client` | Start frontend only (`http://localhost:5173`) |
+| `npm run db:setup` | Generate Prisma client, check DB, apply migrations |
+| `npm run db:migrate` | Create/apply a new Prisma migration (dev) |
+| `npm run db:deploy` | Apply pending migrations only |
+| `npm run db:generate` | Generate Prisma Client |
+| `npm run db:seed` | Seed demo users and sample readings |
+| `npm run db:reset` | Reset DB, re-apply migrations, seed (**destructive**) |
+| `npm test` | Run backend Jest tests |
+| `npm run test:server` | Same as `npm test` |
+| `npm run build` | Build the React client for production |
+| `npm start` | Start the API in production mode |
+
+---
+
+## Server (`cd server`)
+
+| Command | Usage |
+| --- | --- |
+| `npm run dev` | Start API with nodemon |
+| `npm start` | Start API with Node |
+| `npm run db:generate` | Generate Prisma Client |
+| `npm run db:migrate` | Interactive Prisma migrate (dev) |
+| `npm run db:deploy` | Deploy pending migrations |
+| `npm run db:seed` | Run `prisma/seed.js` (idempotent) |
+| `npm run db:reset` | Drop schema, migrate, seed (**destructive**) |
+| `npm run db:setup` | Generate client + connectivity check + migrate deploy |
+| `npm test` | Run Jest suite once |
+| `npm run test:watch` | Run Jest in watch mode |
+
+---
+
+## Client (`cd client`)
+
+| Command | Usage |
+| --- | --- |
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Production build to `dist/` |
+| `npm run preview` | Preview the production build locally |
+
+---
+
+## Docker
+
+| Command | Usage |
+| --- | --- |
+| `docker compose up -d` | Start Postgres on host port **5433** |
+| `docker compose ps` | Show container status |
+| `docker compose down` | Stop containers (keeps volume) |
+
+---
+
+## Typical first-run sequence
+
+```bash
+docker compose up -d
+Copy-Item server\.env.example server\.env
+Copy-Item client\.env.example client\.env
+npm run install:all
+npm run db:setup
+npm run db:seed
+npm run dev
+```

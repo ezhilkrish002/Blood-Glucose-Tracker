@@ -41,6 +41,18 @@ textarea {
   font: inherit;
 }
 
+/* Keep autofilled fields on brand colors instead of browser blue/yellow */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  box-shadow: 0 0 0 1000px var(--color-surface) inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--color-primary) 30%, white);
 }

@@ -5,7 +5,9 @@ A full-stack web app where a diabetes patient records up to 4 blood glucose read
 **Product name:** Sweety  
 **Tagline:** Your daily companion for healthier habits.
 
-This repository contains the Glucode tracker application — React frontend, Express/PostgreSQL backend, Prisma migrations, demo seed data, and backend tests.
+This repository contains the Sweety application — React frontend, Express/PostgreSQL backend, Prisma migrations, demo seed data, and backend tests.
+
+**Scripts cheat sheet:** [SCRIPTS.md](./SCRIPTS.md)
 
 ---
 
@@ -254,15 +256,19 @@ cd server
 npm run db:seed
 ```
 
-Creates / updates:
+Creates / updates three demo users (shared password `Sweety@123`):
 
-- **Name:**  Demo
-- **Email:** `demo@sweety.app`
-- **Password:** `Sweety@123`
+| Name | Email |
+| --- | --- |
+| Sweety Demo | `demo@sweety.app` |
+| Alex Rivera | `alex@sweety.app` |
+| Jordan Lee | `jordan@sweety.app` |
 
-Also upserts sample readings across recent days, the current month, and the previous month.
+Also upserts sample readings (fuller history for the primary demo user).
 
 Safe to run multiple times — it will not create duplicate demo users or duplicate readings.
+
+For a scripts-only reference, see [SCRIPTS.md](./SCRIPTS.md).
 
 ---
 
@@ -298,10 +304,13 @@ npm run dev
 
 ## Demo credentials
 
-| Field | Value |
+Password for all demo accounts: `Sweety@123`
+
+| Name | Email |
 | --- | --- |
-| Email | `demo@sweety.app` |
-| Password | `Sweety@123` |
+| Sweety Demo | `demo@sweety.app` |
+| Alex Rivera | `alex@sweety.app` |
+| Jordan Lee | `jordan@sweety.app` |
 
 ---
 

@@ -47,13 +47,18 @@ export default function RegisterPage() {
 
   return (
     <div>
-      <h2 className="font-display text-3xl font-semibold text-text">Create your account</h2>
-      <p className="mt-2 text-sm text-muted">Start logging glucose readings in minutes.</p>
+      <h2 className="font-display text-3xl font-semibold tracking-tight text-text">
+        Create your account
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        Start logging glucose readings in minutes.
+      </p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4" noValidate>
         <Input
           label="Full name"
           autoComplete="name"
+          placeholder="Your name"
           error={errors.name?.message}
           {...register('name', { required: 'Name is required.' })}
         />
@@ -61,6 +66,7 @@ export default function RegisterPage() {
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           error={errors.email?.message}
           {...register('email', {
             required: 'Email is required.',
@@ -74,6 +80,7 @@ export default function RegisterPage() {
           label="Password"
           type="password"
           autoComplete="new-password"
+          placeholder="At least 8 characters"
           error={errors.password?.message}
           {...register('password', {
             required: 'Password is required.',
@@ -84,13 +91,14 @@ export default function RegisterPage() {
           label="Confirm password"
           type="password"
           autoComplete="new-password"
+          placeholder="Repeat password"
           error={errors.confirmPassword?.message}
           {...register('confirmPassword', {
             required: 'Please confirm your password.',
             validate: (v) => v === password || 'Passwords do not match.',
           })}
         />
-        <Button type="submit" className="w-full" loading={loading}>
+        <Button type="submit" className="mt-1 w-full" loading={loading}>
           Create account
         </Button>
       </form>
