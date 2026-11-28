@@ -1,23 +1,34 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Pencil, Plus, Trash2, ListOrdered } from 'lucide-react';
+import { CalendarRange, ListOrdered, Pencil, Plus, Trash2 } from 'lucide-react';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import Modal from '../components/common/Modal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import EmptyState from '../components/common/EmptyState';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import FilterTabs from '../components/common/FilterTabs';
 import ReadingForm from '../components/readings/ReadingForm';
 import { getSlotLabel } from '../constants/slots';
 import { formatDisplayDate, monthParam, todayISO } from '../utils/date';
 import * as readingApi from '../services/readingService';
 
+const FILTER_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'date', label: 'Date' },
+  { value: 'month', label: 'Month' },
+  { value: 'range', label: 'From – To' },
+];
+
 export default function ReadingsPage() {
   const [readings, setReadings] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
-  const [dateFilter, setDateFilter] = useState('');
-  const [monthFilter, setMonthFilter] = useState('');
+  const [filterMode, setFilterMode] = useState('all');
+  const [dateFilter, setDateFilter] = useState(todayISO());
+  const [monthFilter, setMonthFilter] = useState(monthParam(todayISO()));
+  const [fromFilter, setFromFilter] = useState('');
+  const [toFilter, setToFilter] = useState('');
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -25,31 +36,82 @@ export default function ReadingsPage() {
   const [serverErrors, setServerErrors] = useState([]);
   const [deleting, setDeleting] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const requestIdRef = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = { page, limit: 10 };
-      if (dateFilter) params.date = dateFilter;
-      else if (monthFilter) params.month = monthFilter;
-
-      const res = await readingApi.listReadings(params);
-      setReadings(res.data.readings || []);
-      setPagination(res.data.pagination);
-    } catch (err) {
-      toast.error(err.message || 'Failed to load readings');
-    } finally {
-      setLoading(false);
-    }
-  }, [page, dateFilter, monthFilter]);
+  const rangeReady = Boolean(fromFilter && toFilter && fromFilter <= toFilter);
+  const rangeInvalid = Boolean(fromFilter && toFilter && fromFilter > toFilter);
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
+    let cancelled = false;
+
+    async function load() {
+      if (filterMode === 'range' && !rangeReady) {
+        if (requestId !== requestIdRef.current || cancelled) return;
+        setReadings([]);
+        setPagination({ page: 1, totalPages: 1, total: 0 });
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const params = { page, limit: 10 };
+        if (filterMode === 'date' && dateFilter) params.date = dateFilter;
+        if (filterMode === 'month' && monthFilter) params.month = monthFilter;
+        if (filterMode === 'range' && rangeReady) {
+          params.from = fromFilter;
+          params.to = toFilter;
+        }
+
+        const res = await readingApi.listReadings(params);
+        if (requestId !== requestIdRef.current || cancelled) return;
+        setReadings(res.data.readings || []);
+        setPagination(res.data.pagination);
+      } catch (err) {
+        if (requestId !== requestIdRef.current || cancelled) return;
+        toast.error(err.message || 'Failed to load readings');
+      } finally {
+        if (requestId === requestIdRef.current && !cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
     load();
-  }, [load]);
+    return () => {
+      cancelled = true;
+    };
+  }, [page, filterMode, dateFilter, monthFilter, fromFilter, toFilter, rangeReady, reloadKey]);
+
+  const refresh = () => setReloadKey((k) => k + 1);
+  const filterSummary = useMemo(() => {
+    if (filterMode === 'date' && dateFilter) return `Showing readings for ${formatDisplayDate(dateFilter)}`;
+    if (filterMode === 'month' && monthFilter) {
+      const label = formatDisplayDate(`${monthFilter}-01`).replace(/\s\d{1,2},/, '');
+      return `Showing readings for ${label}`;
+    }
+    if (filterMode === 'range' && rangeReady) {
+      return `Showing readings from ${formatDisplayDate(fromFilter)} to ${formatDisplayDate(toFilter)}`;
+    }
+    if (filterMode === 'range') return 'Choose a From and To date to filter readings';
+    return 'Showing all readings';
+  }, [filterMode, dateFilter, monthFilter, fromFilter, toFilter, rangeReady]);
+
+  const changeFilterMode = (mode) => {
+    setFilterMode(mode);
+    setPage(1);
+    if (mode === 'date' && !dateFilter) setDateFilter(todayISO());
+    if (mode === 'month' && !monthFilter) setMonthFilter(monthParam(todayISO()));
+  };
 
   const clearFilters = () => {
-    setDateFilter('');
-    setMonthFilter('');
+    setFilterMode('all');
+    setDateFilter(todayISO());
+    setMonthFilter(monthParam(todayISO()));
+    setFromFilter('');
+    setToFilter('');
     setPage(1);
   };
 
@@ -66,7 +128,7 @@ export default function ReadingsPage() {
       }
       setFormOpen(false);
       setEditing(null);
-      await load();
+      refresh();
     } catch (err) {
       setServerErrors(err.errors || []);
       toast.error(err.message || 'Could not save reading');
@@ -82,7 +144,7 @@ export default function ReadingsPage() {
       await readingApi.deleteReading(deleting.id);
       toast.success('Reading deleted');
       setDeleting(null);
-      await load();
+      refresh();
     } catch (err) {
       toast.error(err.message || 'Could not delete reading');
     } finally {
@@ -95,7 +157,7 @@ export default function ReadingsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-semibold text-text">My Readings</h1>
-          <p className="mt-1 text-sm text-muted">Browse, filter, and manage your glucose log.</p>
+          <p className="mt-1 text-sm text-muted">Browse by date, month, or custom range.</p>
         </div>
         <Button
           onClick={() => {
@@ -109,38 +171,95 @@ export default function ReadingsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-3">
-        <Input
-          label="Filter by date"
-          type="date"
-          max={todayISO()}
-          value={dateFilter}
-          onChange={(e) => {
-            setDateFilter(e.target.value);
-            setMonthFilter('');
-            setPage(1);
-          }}
-        />
-        <Input
-          label="Filter by month"
-          type="month"
-          max={monthParam(todayISO())}
-          value={monthFilter}
-          onChange={(e) => {
-            setMonthFilter(e.target.value);
-            setDateFilter('');
-            setPage(1);
-          }}
-        />
-        <div className="flex items-end">
-          <Button variant="outline" className="w-full" onClick={clearFilters}>
-            Clear filters
-          </Button>
+      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-text">
+            <CalendarRange size={16} className="text-primary" />
+            Filter readings
+          </div>
+          <FilterTabs
+            ariaLabel="Reading filters"
+            options={FILTER_OPTIONS}
+            value={filterMode}
+            onChange={changeFilterMode}
+          />
         </div>
-      </div>
+
+        {filterMode !== 'all' && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filterMode === 'date' && (
+              <Input
+                label="Date"
+                type="date"
+                max={todayISO()}
+                value={dateFilter}
+                onChange={(e) => {
+                  setDateFilter(e.target.value);
+                  setPage(1);
+                }}
+              />
+            )}
+
+            {filterMode === 'month' && (
+              <Input
+                label="Month"
+                type="month"
+                max={monthParam(todayISO())}
+                value={monthFilter}
+                onChange={(e) => {
+                  setMonthFilter(e.target.value);
+                  setPage(1);
+                }}
+              />
+            )}
+
+            {filterMode === 'range' && (
+              <>
+                <Input
+                  label="From"
+                  type="date"
+                  max={toFilter || todayISO()}
+                  value={fromFilter}
+                  onChange={(e) => {
+                    setFromFilter(e.target.value);
+                    setPage(1);
+                  }}
+                />
+                <Input
+                  label="To"
+                  type="date"
+                  min={fromFilter || undefined}
+                  max={todayISO()}
+                  value={toFilter}
+                  onChange={(e) => {
+                    setToFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  error={rangeInvalid ? 'To date must be on or after From date.' : undefined}
+                />
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">{filterSummary}</p>
+          {filterMode !== 'all' && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Clear
+            </Button>
+          )}
+        </div>
+      </section>
 
       {loading ? (
         <LoadingSpinner />
+      ) : filterMode === 'range' && !rangeReady ? (
+        <EmptyState
+          icon={CalendarRange}
+          title="Pick a date range"
+          description="Select both From and To dates to see matching readings."
+        />
       ) : readings.length === 0 ? (
         <EmptyState
           icon={ListOrdered}

@@ -9,6 +9,7 @@ import {
   Legend,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 function formatTick(value) {
   try {
@@ -18,11 +19,30 @@ function formatTick(value) {
   }
 }
 
-export default function GlucoseChart({ data = [] }) {
+export default function GlucoseChart({ data = [], loading = false, monthLabel }) {
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-border bg-surface p-5">
+        <div className="h-5 w-40 animate-pulse rounded bg-border" />
+        <div className="mt-4 flex h-72 items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      </div>
+    );
+  }
+
   if (!data.length) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-border bg-surface text-sm text-muted">
-        No chart data for this month yet.
+      <div className="rounded-2xl border border-border bg-surface p-5">
+        <h3 className="font-display text-lg font-semibold text-text">Monthly trend</h3>
+        <p className="mt-1 text-sm text-muted">
+          {monthLabel
+            ? `No chart data for ${monthLabel} yet.`
+            : 'No chart data for this month yet.'}
+        </p>
+        <div className="mt-4 flex h-56 items-center justify-center rounded-xl border border-dashed border-border text-sm text-muted">
+          Add readings in this month to see the trend.
+        </div>
       </div>
     );
   }
@@ -30,17 +50,20 @@ export default function GlucoseChart({ data = [] }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <h3 className="font-display text-lg font-semibold text-text">Monthly trend</h3>
-      <p className="mt-1 text-sm text-muted">Daily average, high, and low glucose values</p>
-      <div className="mt-4 h-72 w-full" role="img" aria-label="Glucose readings chart for selected month">
+      <p className="mt-1 text-sm text-muted">
+        {monthLabel
+          ? `Daily average, high, and low glucose values · ${monthLabel}`
+          : 'Daily average, high, and low glucose values'}
+      </p>
+      <div
+        className="mt-4 h-72 w-full"
+        role="img"
+        aria-label="Glucose readings chart for selected month"
+      >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#EDE8E6" />
-            <XAxis
-              dataKey="date"
-              tickFormatter={formatTick}
-              stroke="#817A80"
-              fontSize={12}
-            />
+            <XAxis dataKey="date" tickFormatter={formatTick} stroke="#817A80" fontSize={12} />
             <YAxis stroke="#817A80" fontSize={12} domain={['auto', 'auto']} />
             <Tooltip
               contentStyle={{

@@ -2,8 +2,15 @@ import StatCard from '../common/StatCard';
 import EmptyState from '../common/EmptyState';
 import { ClipboardList } from 'lucide-react';
 import { getSlotLabel } from '../../constants/slots';
+import { formatDisplayDate } from '../../utils/date';
 
-export default function ReportPanel({ title, subtitle, report, loading }) {
+export default function ReportPanel({
+  title,
+  subtitle,
+  report,
+  loading,
+  showReadings = true,
+}) {
   if (loading) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-5">
@@ -47,22 +54,24 @@ export default function ReportPanel({ title, subtitle, report, loading }) {
         <StatCard label="Readings" value={statistics.count} />
       </div>
 
-      {readings?.length > 0 && (
-        <div className="mt-5 overflow-x-auto">
+      {showReadings && readings?.length > 0 && (
+        <div className="mt-5 overflow-x-auto rounded-xl border border-border">
           <table className="min-w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted">
-                <th className="px-2 py-2 font-medium">Date</th>
-                <th className="px-2 py-2 font-medium">Slot</th>
-                <th className="px-2 py-2 font-medium">Value</th>
+            <thead className="bg-background/80 text-muted">
+              <tr>
+                <th className="px-3 py-2.5 font-medium">Date</th>
+                <th className="px-3 py-2.5 font-medium">Slot</th>
+                <th className="px-3 py-2.5 font-medium">Value</th>
               </tr>
             </thead>
             <tbody>
               {readings.map((r) => (
-                <tr key={r.id} className="border-b border-border/70">
-                  <td className="px-2 py-2.5 text-text">{r.date}</td>
-                  <td className="px-2 py-2.5 text-text">{r.slotLabel || getSlotLabel(r.slot)}</td>
-                  <td className="px-2 py-2.5 text-text">{r.value} mg/dL</td>
+                <tr key={r.id} className="border-t border-border/70">
+                  <td className="px-3 py-2.5 text-text">{formatDisplayDate(r.date)}</td>
+                  <td className="px-3 py-2.5 text-text">
+                    {r.slotLabel || getSlotLabel(r.slot)}
+                  </td>
+                  <td className="px-3 py-2.5 text-text">{r.value} mg/dL</td>
                 </tr>
               ))}
             </tbody>

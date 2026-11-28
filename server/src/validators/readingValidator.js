@@ -29,28 +29,53 @@ const readingBodySchema = z.object({
   ),
 });
 
-const readingQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format.')
-    .optional(),
-  month: z
-    .string()
-    .regex(/^\d{4}-\d{2}$/, 'Month must be in YYYY-MM format.')
-    .optional(),
-  page: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .pipe(z.number().int().min(1))
-    .optional(),
-  limit: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .pipe(z.number().int().min(1).max(100))
-    .optional(),
-});
+const readingQuerySchema = z
+  .object({
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format.')
+      .optional(),
+    month: z
+      .string()
+      .regex(/^\d{4}-\d{2}$/, 'Month must be in YYYY-MM format.')
+      .optional(),
+    from: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'From date must be in YYYY-MM-DD format.')
+      .optional(),
+    to: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'To date must be in YYYY-MM-DD format.')
+      .optional(),
+    page: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.number().int().min(1))
+      .optional(),
+    limit: z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.number().int().min(1).max(100))
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.from && !data.to) || (!data.from && data.to)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Both from and to dates are required for a date range.',
+        path: data.from ? ['to'] : ['from'],
+      });
+    }
+    if (data.from && data.to && data.from > data.to) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'From date cannot be after to date.',
+        path: ['from'],
+      });
+    }
+  });
 
 const reportQuerySchema = z.object({
   date: z

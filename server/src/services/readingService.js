@@ -205,7 +205,7 @@ async function getReadingById(userId, readingId) {
 }
 
 async function listReadings(userId, query = {}) {
-  const { date: dateStr, month, page = 1, limit = 20 } = query;
+  const { date: dateStr, month, from: fromStr, to: toStr, page = 1, limit = 20 } = query;
   const where = { userId };
 
   if (dateStr) {
@@ -214,6 +214,18 @@ async function listReadings(userId, query = {}) {
       throw new AppError('Invalid date filter.', 400);
     }
     where.date = date;
+  } else if (fromStr && toStr) {
+    const from = parseDateOnly(fromStr);
+    const to = parseDateOnly(toStr);
+    if (!from || !to) {
+      throw new AppError('Invalid date range filter.', 400);
+    }
+    if (from.getTime() > to.getTime()) {
+      throw new AppError('From date cannot be after to date.', 400, [
+        { field: 'from', message: 'From date cannot be after to date.' },
+      ]);
+    }
+    where.date = { gte: from, lte: to };
   } else if (month) {
     const monthDate = parseMonthParam(month);
     if (!monthDate) {
