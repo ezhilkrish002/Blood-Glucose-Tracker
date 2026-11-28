@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { format, parseISO, endOfMonth, startOfMonth } from 'date-fns';
-import { ChartLine, CalendarDays } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import Input from '../components/common/Input';
 import FilterTabs from '../components/common/FilterTabs';
 import ReportPanel from '../components/reports/ReportPanel';
@@ -36,14 +36,56 @@ function rangeLabel(from, to) {
   return `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
 }
 
+function monthBounds(monthStr) {
+  const start = `${monthStr}-01`;
+  const end = format(endOfMonth(parseISO(start)), 'yyyy-MM-dd');
+  return { start, end };
+}
+
 export default function ReportsPage() {
   const [mode, setMode] = useState('daily');
   const [date, setDate] = useState(todayISO());
   const [month, setMonth] = useState(monthParam(todayISO()));
+  const [fromFilter, setFromFilter] = useState('');
+  const [toFilter, setToFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [chartLoading, setChartLoading] = useState(true);
   const [report, setReport] = useState(null);
   const [chart, setChart] = useState([]);
+  const [chartPeriod, setChartPeriod] = useState(null);
   const requestIdRef = useRef(0);
+
+  const trendRangeReady = Boolean(fromFilter && toFilter && fromFilter <= toFilter);
+  const trendRangeInvalid = Boolean(fromFilter && toFilter && fromFilter > toFilter);
+  const selectedMonthBounds = useMemo(() => monthBounds(month), [month]);
+
+  const chartQuery = useMemo(() => {
+    if (mode === 'daily') {
+      return { from: date, to: date, label: formatDisplayDate(date) };
+    }
+    if (mode === 'mtd') {
+      const start = format(startOfMonth(parseISO(date)), 'yyyy-MM-dd');
+      return { from: start, to: date, label: rangeLabel(start, date) };
+    }
+    if (mode === 'monthly') {
+      return {
+        from: selectedMonthBounds.start,
+        to: selectedMonthBounds.end,
+        label: `${monthLabel(month)} · full month`,
+      };
+    }
+    if (trendRangeReady) {
+      return {
+        from: fromFilter,
+        to: toFilter,
+        label: rangeLabel(fromFilter, toFilter),
+      };
+    }
+    return {
+      date: `${month}-01`,
+      label: `${monthLabel(month)} · full month`,
+    };
+  }, [mode, date, month, fromFilter, toFilter, trendRangeReady, selectedMonthBounds]);
 
   const periodHint = useMemo(() => {
     if (mode === 'daily') {
@@ -60,18 +102,18 @@ export default function ReportsPage() {
       };
     }
     if (mode === 'monthly') {
-      const start = `${month}-01`;
-      const end = format(endOfMonth(parseISO(start)), 'yyyy-MM-dd');
       return {
         title: 'Monthly report',
-        detail: `Full calendar month · ${rangeLabel(start, end)}`,
+        detail: `Full calendar month · ${rangeLabel(selectedMonthBounds.start, selectedMonthBounds.end)}`,
       };
     }
     return {
       title: 'Monthly trend',
-      detail: `Daily average, high, and low for ${monthLabel(month)}`,
+      detail: trendRangeReady
+        ? `Custom range · ${rangeLabel(fromFilter, toFilter)}`
+        : `Daily average, high, and low for ${monthLabel(month)}`,
     };
-  }, [mode, date, month]);
+  }, [mode, date, month, fromFilter, toFilter, trendRangeReady, selectedMonthBounds]);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current;
@@ -79,31 +121,35 @@ export default function ReportsPage() {
 
     async function load() {
       setLoading(true);
+      setChartLoading(true);
+      setChart([]);
+      setChartPeriod(null);
       try {
+        const chartPromise = reportApi.getChartData(
+          chartQuery.from && chartQuery.to
+            ? { from: chartQuery.from, to: chartQuery.to }
+            : { date: chartQuery.date }
+        );
+
+        let reportPromise = Promise.resolve(null);
         if (mode === 'daily') {
-          const res = await reportApi.getDailyReport(date);
-          if (requestId !== requestIdRef.current || cancelled) return;
-          setReport(res.data.report);
-          setChart([]);
+          reportPromise = reportApi.getDailyReport(date);
         } else if (mode === 'mtd') {
-          const res = await reportApi.getMonthToDateReport(date);
-          if (requestId !== requestIdRef.current || cancelled) return;
-          setReport(res.data.report);
-          setChart([]);
+          reportPromise = reportApi.getMonthToDateReport(date);
         } else if (mode === 'monthly') {
-          // API returns previous calendar month relative to the given date,
-          // so pass the first day of the following month to view the selected month.
-          const anchor = firstDayNextMonth(month);
-          const res = await reportApi.getPreviousMonthReport(anchor);
-          if (requestId !== requestIdRef.current || cancelled) return;
-          setReport(res.data.report);
-          setChart([]);
-        } else {
-          const chartDate = `${month}-01`;
-          const res = await reportApi.getChartData(chartDate);
-          if (requestId !== requestIdRef.current || cancelled) return;
+          reportPromise = reportApi.getPreviousMonthReport(firstDayNextMonth(month));
+        }
+
+        const [chartRes, reportRes] = await Promise.all([chartPromise, reportPromise]);
+        if (requestId !== requestIdRef.current || cancelled) return;
+
+        setChart(chartRes.data.chart?.data || []);
+        setChartPeriod(chartRes.data.chart?.period || null);
+
+        if (mode === 'trend') {
           setReport(null);
-          setChart(res.data.chart?.data || []);
+        } else {
+          setReport(reportRes?.data?.report || null);
         }
       } catch (err) {
         if (requestId !== requestIdRef.current || cancelled) return;
@@ -111,6 +157,7 @@ export default function ReportsPage() {
       } finally {
         if (requestId === requestIdRef.current && !cancelled) {
           setLoading(false);
+          setChartLoading(false);
         }
       }
     }
@@ -119,14 +166,31 @@ export default function ReportsPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, date, month]);
+  }, [mode, date, month, chartQuery]);
+
+  const changeMode = (nextMode) => {
+    setMode(nextMode);
+    if (nextMode === 'trend') {
+      setFromFilter('');
+      setToFilter('');
+    }
+    if ((nextMode === 'monthly' || nextMode === 'trend') && date) {
+      setMonth(monthParam(date));
+    }
+  };
+
+  const onMonthChange = (value) => {
+    setMonth(value);
+    setFromFilter('');
+    setToFilter('');
+  };
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h1 className="font-display text-3xl font-semibold text-text">Reports</h1>
         <p className="mt-1 text-sm text-muted">
-          Switch between daily, month-to-date, monthly, and trend views.
+          Filters drive both the stats and the trend graph.
         </p>
       </div>
 
@@ -141,7 +205,7 @@ export default function ReportsPage() {
             ariaLabel="Report type"
             options={REPORT_OPTIONS}
             value={mode}
-            onChange={setMode}
+            onChange={changeMode}
           />
         </div>
 
@@ -155,8 +219,8 @@ export default function ReportsPage() {
               onChange={(e) => setDate(e.target.value)}
               hint={
                 mode === 'mtd'
-                  ? 'Uses the 1st of this month through the date you pick.'
-                  : 'Shows readings and stats for this single day.'
+                  ? 'Stats and trend use the 1st through this date.'
+                  : 'Stats for this day; trend shows this single date.'
               }
             />
           )}
@@ -167,39 +231,58 @@ export default function ReportsPage() {
               type="month"
               max={monthParam(todayISO())}
               value={month}
-              onChange={(e) => setMonth(e.target.value)}
-              hint={
-                mode === 'monthly'
-                  ? 'Full calendar month of readings and statistics.'
-                  : 'Chart of daily average, high, and low values.'
-              }
+              onChange={(e) => onMonthChange(e.target.value)}
+              hint="Trend chart follows this month (or a From–To range below)."
             />
+          )}
+
+          {mode === 'trend' && (
+            <>
+              <Input
+                label="From"
+                type="date"
+                min={selectedMonthBounds.start}
+                max={toFilter || selectedMonthBounds.end}
+                value={fromFilter}
+                onChange={(e) => setFromFilter(e.target.value)}
+                hint="Optional. Leave empty for the full month."
+              />
+              <Input
+                label="To"
+                type="date"
+                min={fromFilter || selectedMonthBounds.start}
+                max={selectedMonthBounds.end}
+                value={toFilter}
+                onChange={(e) => setToFilter(e.target.value)}
+                error={trendRangeInvalid ? 'To date must be on or after From date.' : undefined}
+              />
+            </>
           )}
         </div>
 
         <div className="mt-4 rounded-xl bg-background px-4 py-3">
           <p className="text-sm font-medium text-text">{periodHint.title}</p>
           <p className="mt-0.5 text-sm text-muted">{periodHint.detail}</p>
+          <p className="mt-1 text-xs text-muted">Trend graph range · {chartQuery.label}</p>
         </div>
       </section>
 
-      {mode === 'trend' ? (
-        <GlucoseChart data={chart} loading={loading} monthLabel={monthLabel(month)} />
-      ) : (
+      <GlucoseChart
+        data={chart}
+        loading={chartLoading}
+        title="Trend graph"
+        subtitle={`Daily average, high, and low · ${chartQuery.label}`}
+        period={chartPeriod}
+      />
+
+      {mode !== 'trend' && (
         <ReportPanel
           title={periodHint.title}
           subtitle={periodHint.detail}
           report={report}
           loading={loading}
-          showReadings={mode === 'daily' || mode === 'mtd' || mode === 'monthly'}
+          showReadings
         />
-      )}
-
-      {mode !== 'trend' && !loading && report && !report.empty && (
-        <p className="flex items-center gap-2 text-sm text-muted">
-          <ChartLine size={14} />
-          Tip: open the Trend tab to compare daily averages across the month.
-        </p>
       )}
     </div>
   );

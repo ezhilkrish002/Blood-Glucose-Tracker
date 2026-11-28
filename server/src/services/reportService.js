@@ -133,13 +133,29 @@ async function getPreviousMonthReport(userId, dateStr) {
   };
 }
 
-async function getMonthlyChartData(userId, dateStr) {
-  const date = parseDateOnly(dateStr);
-  if (!date) {
-    throw new AppError('Invalid date.', 400);
+async function getMonthlyChartData(userId, { date: dateStr, from: fromStr, to: toStr } = {}) {
+  let start;
+  let end;
+
+  if (fromStr && toStr) {
+    start = parseDateOnly(fromStr);
+    end = parseDateOnly(toStr);
+    if (!start || !end) {
+      throw new AppError('Invalid chart date range.', 400);
+    }
+    if (start.getTime() > end.getTime()) {
+      throw new AppError('From date cannot be after to date.', 400, [
+        { field: 'from', message: 'From date cannot be after to date.' },
+      ]);
+    }
+  } else {
+    const date = parseDateOnly(dateStr);
+    if (!date) {
+      throw new AppError('Invalid date.', 400);
+    }
+    ({ start, end } = getMonthBounds(date));
   }
 
-  const { start, end } = getMonthBounds(date);
   const readings = await fetchReadingsInRange(userId, start, end);
 
   // Group by date with daily average for chart

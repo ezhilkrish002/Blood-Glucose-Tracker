@@ -33,7 +33,7 @@ const monthly = asyncHandler(async (req, res) => {
 });
 
 const chart = asyncHandler(async (req, res) => {
-  const chartData = await reportService.getMonthlyChartData(req.user.id, req.query.date);
+  const chartData = await reportService.getMonthlyChartData(req.user.id, req.query);
   res.status(200).json({
     success: true,
     message: 'Chart data retrieved',

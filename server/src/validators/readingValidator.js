@@ -83,9 +83,50 @@ const reportQuerySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format.'),
 });
 
+const chartQuerySchema = z
+  .object({
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format.')
+      .optional(),
+    from: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'From date must be in YYYY-MM-DD format.')
+      .optional(),
+    to: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'To date must be in YYYY-MM-DD format.')
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasRange = Boolean(data.from || data.to);
+    if (hasRange) {
+      if (!data.from || !data.to) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Both from and to dates are required for a chart range.',
+          path: data.from ? ['to'] : ['from'],
+        });
+      } else if (data.from > data.to) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'From date cannot be after to date.',
+          path: ['from'],
+        });
+      }
+    } else if (!data.date) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Provide date or a from/to range.',
+        path: ['date'],
+      });
+    }
+  });
+
 module.exports = {
   readingBodySchema,
   readingQuerySchema,
   reportQuerySchema,
+  chartQuerySchema,
   SLOT_VALUES,
 };

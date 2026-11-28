@@ -15,7 +15,14 @@ export async function getPreviousMonthReport(date) {
   return data;
 }
 
-export async function getChartData(date) {
-  const { data } = await api.get('/reports/chart', { params: { date } });
+export async function getChartData({ date, from, to } = {}) {
+  const params = {};
+  if (from && to) {
+    params.from = from;
+    params.to = to;
+  } else if (date) {
+    params.date = date;
+  }
+  const { data } = await api.get('/reports/chart', { params });
   return data;
 }

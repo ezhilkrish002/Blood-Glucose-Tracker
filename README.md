@@ -353,6 +353,7 @@ All JSON responses follow:
 | GET | `/api/reports/month-to-date?date=YYYY-MM-DD` | Month start → selected date |
 | GET | `/api/reports/monthly?date=YYYY-MM-DD` | Entire previous calendar month |
 | GET | `/api/reports/chart?date=YYYY-MM-DD` | Chart series for selected month |
+| GET | `/api/reports/chart?from=YYYY-MM-DD&to=YYYY-MM-DD` | Chart series for a custom date range |
 
 ---
 
