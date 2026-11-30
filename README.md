@@ -516,7 +516,31 @@ Coverage includes authentication, reading validation, authorization (IDOR), and 
 
 ---
 
-## Known limitations
+## Notes
+
+### Assumptions
+
+- Users track glucose in **mg/dL** with up to **4 fixed daily slots** (morning fasting, after breakfast, after lunch, after dinner)
+- Dates are treated as calendar days (date-only) to avoid timezone day-shift bugs
+- A doctor may view reports only for patients they explicitly assign
+- Local development expects **Docker Desktop** for Postgres on host port **5433**, or an equivalent local Postgres URL in `server/.env`
+- Demo accounts and seed data are for development/demo only, not production readiness
+- The app is a personal tracking / clinician review tool — not a medical device and not clinical advice
+
+### With more time
+
+Features and improvements that would be natural next steps:
+
+- **Account lifecycle** — email verification, password reset, and editable profile (name, preferences)
+- **Units & targets** — optional mmol/L, per-user target ranges, and out-of-range highlights on dashboard/charts
+- **Alerts & reminders** — missed-slot reminders, high/low threshold notifications (email or push)
+- **Exports & sharing** — CSV/PDF report export; optional shareable period summary for caregivers
+- **Richer doctor workflow** — notes on patient visits, assignment requests, and audit log of who viewed what
+- **Insights** — weekly summaries, streak tracking, and smarter trend annotations on the chart
+- **Quality & ops** — frontend tests (Vitest/RTL), CI pipeline, production Docker image for API + DB, structured logging/monitoring
+- **UX polish** — offline-friendly draft readings, bulk import from meter CSVs, accessibility pass, and darker/high-contrast theme
+
+### Current product limits
 
 - No password reset / email verification flow
 - No multi-unit support (mg/dL only)
