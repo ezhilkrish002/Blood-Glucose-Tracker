@@ -1,7 +1,7 @@
 import { Droplets } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import LoadingSpinner from '../common/LoadingSpinner';
+import PageLoader from '../common/PageLoader';
 import LoginForm from '../auth/LoginForm';
 import RegisterForm from '../auth/RegisterForm';
 
@@ -62,11 +62,7 @@ export default function AuthLayout() {
   const mode = isRegister ? 'register' : 'login';
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoader label="Checking session..." fullScreen />;
   }
 
   if (isAuthenticated) {

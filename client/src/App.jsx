@@ -14,16 +14,12 @@ import ProfilePage from './pages/ProfilePage';
 import PatientsPage from './pages/PatientsPage';
 import PatientReportsPage from './pages/PatientReportsPage';
 import NotFoundPage from './pages/NotFoundPage';
-import LoadingSpinner from './components/common/LoadingSpinner';
+import PageLoader from './components/common/PageLoader';
 
 function HomeRedirect() {
   const { isAuthenticated, isDoctor, loading } = useAuth();
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <LoadingSpinner />
-      </div>
-    );
+    return <PageLoader label="Checking session..." fullScreen />;
   }
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to={isDoctor ? '/patients' : '/dashboard'} replace />;

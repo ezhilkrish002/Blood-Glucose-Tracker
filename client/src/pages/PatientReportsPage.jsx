@@ -7,7 +7,7 @@ import Input from '../components/common/Input';
 import FilterTabs from '../components/common/FilterTabs';
 import ReportPanel from '../components/reports/ReportPanel';
 import GlucoseChart from '../components/reports/GlucoseChart';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageLoader from '../components/common/PageLoader';
 import { formatDisplayDate, monthParam, todayISO } from '../utils/date';
 import * as doctorApi from '../services/doctorService';
 
@@ -51,6 +51,7 @@ export default function PatientReportsPage() {
   const [month, setMonth] = useState(monthParam(todayISO()));
   const [fromFilter, setFromFilter] = useState('');
   const [toFilter, setToFilter] = useState('');
+  const [patientLoading, setPatientLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(true);
   const [report, setReport] = useState(null);
@@ -121,11 +122,17 @@ export default function PatientReportsPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setPatientLoading(true);
       try {
         const res = await doctorApi.getPatient(patientId);
         if (!cancelled) setPatient(res.data.patient);
       } catch (err) {
-        if (!cancelled) toast.error(err.message || 'Failed to load patient');
+        if (!cancelled) {
+          setPatient(null);
+          toast.error(err.message || 'Failed to load patient');
+        }
+      } finally {
+        if (!cancelled) setPatientLoading(false);
       }
     })();
     return () => {
@@ -186,8 +193,8 @@ export default function PatientReportsPage() {
     };
   }, [patientId, mode, date, month, chartQuery]);
 
-  if (!patient && loading) {
-    return <LoadingSpinner />;
+  if (patientLoading) {
+    return <PageLoader label="Loading patient reports..." />;
   }
 
   return (

@@ -6,7 +6,7 @@ import Button from '../components/common/Button';
 import StatCard from '../components/common/StatCard';
 import Modal from '../components/common/Modal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageLoader from '../components/common/PageLoader';
 import SlotCard from '../components/dashboard/SlotCard';
 import ReadingForm from '../components/readings/ReadingForm';
 import { SLOT_OPTIONS } from '../constants/slots';
@@ -105,7 +105,7 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) return <LoadingSpinner label="Loading your day..." />;
+  if (loading) return <PageLoader label="Loading your day..." />;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">

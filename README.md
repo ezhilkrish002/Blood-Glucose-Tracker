@@ -18,12 +18,13 @@ This repository contains the Sweety application — React frontend, Express/Post
 - CSRF protection for cookie-authenticated state-changing requests
 - Full CRUD for glucose readings (date, slot, value)
 - Validation: required value, 40–600 integer range, one reading per slot/day, max four readings/day, no future dates
-- Reading history with date/month filters and pagination
+- Reading history with date/month/from–to filters and pagination
 - Daily, month-to-date, and previous-month reports
 - Monthly glucose trend chart (Recharts)
+- Loading states and paginated lists across patient and doctor views
 - Responsive dashboard with desktop sidebar and mobile navigation
 - Doctor role with patient assignment and read-only patient reports
-- Pagination on readings (`page`, `limit`, default 20)
+- Pagination on readings and patient search (`page`, `limit`)
 - Idempotent demo seed script
 - Backend test suite (Jest + Supertest)
 
@@ -77,6 +78,8 @@ Blood-Glucose-Tracker/
 │   │   ├── validators/
 │   │   └── ...
 │   └── tests/
+├── scripts/
+│   └── setup.js            # Clone / first-run helper
 ├── docker-compose.yml
 ├── package.json
 └── README.md
@@ -93,21 +96,59 @@ Blood-Glucose-Tracker/
 
 ---
 
+## Clone and start (recommended)
+
+For a fresh clone on another machine:
+
+1. Install **Node.js 18+** and start **Docker Desktop**
+2. From the project root:
+
+```bash
+npm run setup
+```
+
+`npm run setup` will:
+
+1. Copy env example files if missing
+2. Start Postgres with Docker Compose (`sweety-postgres` on host port **5433**)
+3. Wait until the database healthcheck is **healthy**
+4. Install server + client dependencies
+5. Run migrations and seed demo data
+
+Then start the app:
+
+```bash
+npm run dev
+```
+
+Or in two terminals: `cd server && npm start` and `cd client && npm run dev`.
+
+- App: `http://localhost:5173`
+- API health: `http://localhost:5000/api/health`
+
+If Docker is not ready yet, start Docker Desktop, wait until it is running, then re-run `npm run setup`.
+
+---
+
 ## PostgreSQL setup
 
 ### Option A — Docker Compose (recommended)
 
-Docker Compose starts Postgres 16 and creates `db_name`.
+Docker Compose starts Postgres 16 and creates `sweety_db`.
 
 **Important:** this project maps the container to host port **5433** by default so it does not collide with an existing local PostgreSQL service on 5432.
 
 ```bash
+npm run docker:up
+# or
 docker compose up -d
 ```
 
 Verify:
 
 ```bash
+npm run docker:ps
+# or
 docker compose ps
 ```
 
@@ -119,15 +160,15 @@ Create the database manually:
 
 ```powershell
 $env:PGPASSWORD="your_password"
-psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE db_name;"
+psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE sweety_db;"
 ```
 
 **macOS / Linux:**
 
 ```bash
-createdb db_name
+createdb sweety_db
 # or
-psql -U postgres -c "CREATE DATABASE db_name;"
+psql -U postgres -c "CREATE DATABASE sweety_db;"
 ```
 
 Then set `DATABASE_URL` in `server/.env` to match your credentials and port.
@@ -165,7 +206,7 @@ Key variables:
 Default Docker URL:
 
 ```env
-DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/db_name?schema=public"
+DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/sweety_db?schema=public"
 ```
 
 ### Frontend
@@ -184,18 +225,17 @@ VITE_API_URL=http://localhost:5000
 
 ## Installation
 
-From the project root:
+From the project root (or use `npm run setup`, which does this for you):
+
+```bash
+npm run install:all
+```
+
+Or:
 
 ```bash
 npm install --prefix server
 npm install --prefix client
-```
-
-Or install from each package folder:
-
-```bash
-cd server && npm install
-cd ../client && npm install
 ```
 
 ---
@@ -277,6 +317,8 @@ For a scripts-only reference, see [SCRIPTS.md](./SCRIPTS.md).
 
 ## Running the application
 
+After `npm run setup` (or manual Docker + migrate + seed):
+
 ### Backend
 
 ```bash
@@ -296,12 +338,13 @@ npm run dev
 
 App: `http://localhost:5173`
 
-### From repo root (optional)
+### From repo root
 
 ```bash
-npm install
-npm start          # backend API
-npm run dev:client # frontend (separate terminal)
+npm run dev          # API + Vite together
+# or
+npm start            # backend only
+npm run dev:client   # frontend (separate terminal)
 ```
 
 ---
@@ -425,18 +468,18 @@ Slots: Morning (Fasting), After Breakfast, After Lunch, After Dinner.
 
 ## Testing
 
-Uses a **separate** database (`db_name`) so development data is never wiped.
+Uses a **separate** database (`sweety_test`) so development data is never wiped.
 
 1. Ensure Postgres is running (Docker Compose recommended)
 2. Create the test database once:
 
 ```powershell
 $env:PGPASSWORD="password"
-psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE db_name;"
+psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE sweety_test;"
 ```
 
 ```bash
-PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE db_name;"
+PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE sweety_test;"
 ```
 
 3. Copy test env and migrate:
@@ -445,7 +488,7 @@ PGPASSWORD=password psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE db
 cd server
 cp .env.test.example .env.test   # adjust if needed
 # PowerShell: Copy-Item .env.test.example .env.test
-$env:DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/db_name?schema=public"
+$env:DATABASE_URL="postgresql://postgres:password@127.0.0.1:5433/sweety_test?schema=public"
 npx prisma migrate deploy
 ```
 
@@ -468,7 +511,7 @@ Coverage includes authentication, reading validation, authorization (IDOR), and 
 | CSRF / 403 on API writes | Ensure the browser sends cookies (`withCredentials`) and the `csrfToken` cookie exists after login. |
 | CORS errors | Confirm `CLIENT_URL` matches the Vite origin (`http://localhost:5173`). |
 | Prisma client not found | Run `npm run db:generate` inside `server/`. |
-| Docker not running | Start Docker Desktop, then `docker compose up -d`. |
+| Docker not running / `Can't reach database server at 127.0.0.1:5433` | Start **Docker Desktop**, wait until it is ready, then run `docker compose up -d` (or `docker start sweety-postgres`). After Postgres is healthy, run `cd server && npm start`. |
 | Port already in use (`EADDRINUSE :::5000`) | Another process is using port 5000. Stop it, then run `cd server && npm start` again. |
 
 ---

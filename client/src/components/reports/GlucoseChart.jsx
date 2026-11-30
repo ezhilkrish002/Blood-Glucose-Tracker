@@ -9,7 +9,7 @@ import {
   Legend,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import LoadingSpinner from '../common/LoadingSpinner';
+import SectionLoader from '../common/SectionLoader';
 import { formatDisplayDate } from '../../utils/date';
 
 function formatTick(value) {
@@ -37,10 +37,14 @@ export default function GlucoseChart({
   if (loading) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-5">
-        <div className="h-5 w-40 animate-pulse rounded bg-border" />
-        <div className="mt-4 flex h-72 items-center justify-center">
-          <LoadingSpinner />
-        </div>
+        <h3 className="font-display text-lg font-semibold text-text">{title}</h3>
+        <p className="mt-1 text-sm text-muted">{resolvedSubtitle}</p>
+        <SectionLoader
+          label="Loading chart..."
+          minHeight="18rem"
+          bordered={false}
+          className="mt-2"
+        />
       </div>
     );
   }

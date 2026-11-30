@@ -96,6 +96,31 @@ select:-webkit-autofill {
   max-width: 100%;
 }
 
+/* Reliable spinner animation (independent of Tailwind animate utilities) */
+@keyframes sweety-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-sweety-spin {
+  animation: sweety-spin 0.75s linear infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-mobile-panel,
   .auth-brand-copy,
@@ -103,5 +128,9 @@ select:-webkit-autofill {
   .auth-overlay {
     animation: none !important;
     transition: none !important;
+  }
+
+  .animate-sweety-spin {
+    animation: none !important;
   }
 }

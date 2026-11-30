@@ -103,7 +103,7 @@ async function main() {
   console.log('Database setup complete.');
   console.log('Next steps:');
   console.log('  npm run db:seed   # load demo user and sample readings');
-  console.log('  npm run dev       # start the API server');
+  console.log('  npm start         # start the API server (from server/)');
 }
 
 main();

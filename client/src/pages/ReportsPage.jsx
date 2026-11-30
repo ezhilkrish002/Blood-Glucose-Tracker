@@ -4,6 +4,7 @@ import { format, parseISO, endOfMonth, startOfMonth } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
 import Input from '../components/common/Input';
 import FilterTabs from '../components/common/FilterTabs';
+import PageLoader from '../components/common/PageLoader';
 import ReportPanel from '../components/reports/ReportPanel';
 import GlucoseChart from '../components/reports/GlucoseChart';
 import { formatDisplayDate, monthParam, todayISO } from '../utils/date';
@@ -50,6 +51,7 @@ export default function ReportsPage() {
   const [toFilter, setToFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [chartLoading, setChartLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [report, setReport] = useState(null);
   const [chart, setChart] = useState([]);
   const [chartPeriod, setChartPeriod] = useState(null);
@@ -158,6 +160,7 @@ export default function ReportsPage() {
         if (requestId === requestIdRef.current && !cancelled) {
           setLoading(false);
           setChartLoading(false);
+          setInitialLoad(false);
         }
       }
     }
@@ -167,6 +170,10 @@ export default function ReportsPage() {
       cancelled = true;
     };
   }, [mode, date, month, chartQuery]);
+
+  if (initialLoad && (loading || chartLoading)) {
+    return <PageLoader label="Loading reports..." />;
+  }
 
   const changeMode = (nextMode) => {
     setMode(nextMode);

@@ -4,12 +4,40 @@ Commands and usage only. Run from the project root unless a `cd` is shown.
 
 ---
 
+## Clone / first run
+
+| Command | Usage |
+| --- | --- |
+| `npm run setup` | Copy env files, start Docker Postgres, wait healthy, install deps, migrate, seed |
+
+After setup:
+
+```bash
+npm run dev
+```
+
+Or:
+
+```bash
+cd server && npm start
+```
+
+```bash
+cd client && npm run dev
+```
+
+---
+
 ## Root
 
 | Command | Usage |
 | --- | --- |
+| `npm run setup` | Full first-run / clone setup (Docker + install + migrate + seed) |
 | `npm run install:all` | Install server and client dependencies |
 | `npm install` | Install root workspace dependencies |
+| `npm run docker:up` | Start Postgres (`docker compose up -d`) |
+| `npm run docker:down` | Stop Docker Compose services |
+| `npm run docker:ps` | Show Docker Compose status |
 | `npm run dev` | Start API (`npm start`) + Vite frontend together |
 | `npm start` / `npm run start:server` | Start backend API only (`http://localhost:5000`) |
 | `npm run dev:server` | Same as start server (`npm start` in `server/`) |
@@ -23,6 +51,7 @@ Commands and usage only. Run from the project root unless a `cd` is shown.
 | `npm test` | Run backend Jest tests |
 | `npm run test:server` | Same as `npm test` |
 | `npm run build` | Build the React client for production |
+
 ---
 
 ## Server (`cd server`)
@@ -56,13 +85,22 @@ Commands and usage only. Run from the project root unless a `cd` is shown.
 
 | Command | Usage |
 | --- | --- |
-| `docker compose up -d` | Start Postgres on host port **5433** |
-| `docker compose ps` | Show container status |
-| `docker compose down` | Stop containers (keeps volume) |
+| `npm run docker:up` / `docker compose up -d` | Start Postgres on host port **5433** (`sweety_db`) |
+| `npm run docker:ps` / `docker compose ps` | Show container status |
+| `npm run docker:down` / `docker compose down` | Stop containers (keeps volume) |
 
 ---
 
 ## Typical first-run sequence
+
+Preferred:
+
+```bash
+npm run setup
+npm run dev
+```
+
+Manual equivalent:
 
 ```bash
 docker compose up -d

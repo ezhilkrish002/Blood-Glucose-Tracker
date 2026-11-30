@@ -6,8 +6,10 @@ import Input from '../components/common/Input';
 import Modal from '../components/common/Modal';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import EmptyState from '../components/common/EmptyState';
-import LoadingSpinner from '../components/common/LoadingSpinner';
 import FilterTabs from '../components/common/FilterTabs';
+import Pagination from '../components/common/Pagination';
+import PageLoader from '../components/common/PageLoader';
+import SectionLoader from '../components/common/SectionLoader';
 import ReadingForm from '../components/readings/ReadingForm';
 import { getSlotLabel } from '../constants/slots';
 import { formatDisplayDate, monthParam, todayISO } from '../utils/date';
@@ -20,10 +22,13 @@ const FILTER_OPTIONS = [
   { value: 'range', label: 'From – To' },
 ];
 
+const PAGE_SIZE = 20;
+
 export default function ReadingsPage() {
   const [readings, setReadings] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0, limit: PAGE_SIZE });
   const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [filterMode, setFilterMode] = useState('all');
   const [dateFilter, setDateFilter] = useState(todayISO());
   const [monthFilter, setMonthFilter] = useState(monthParam(todayISO()));
@@ -57,7 +62,7 @@ export default function ReadingsPage() {
 
       setLoading(true);
       try {
-        const params = { page, limit: 20 };
+        const params = { page, limit: PAGE_SIZE };
         if (filterMode === 'date' && dateFilter) params.date = dateFilter;
         if (filterMode === 'month' && monthFilter) params.month = monthFilter;
         if (filterMode === 'range' && rangeReady) {
@@ -68,13 +73,14 @@ export default function ReadingsPage() {
         const res = await readingApi.listReadings(params);
         if (requestId !== requestIdRef.current || cancelled) return;
         setReadings(res.data.readings || []);
-        setPagination(res.data.pagination);
+        setPagination(res.data.pagination || { page, totalPages: 1, total: 0, limit: PAGE_SIZE });
       } catch (err) {
         if (requestId !== requestIdRef.current || cancelled) return;
         toast.error(err.message || 'Failed to load readings');
       } finally {
         if (requestId === requestIdRef.current && !cancelled) {
           setLoading(false);
+          setInitialLoad(false);
         }
       }
     }
@@ -252,14 +258,16 @@ export default function ReadingsPage() {
         </div>
       </section>
 
-      {loading ? (
-        <LoadingSpinner />
+      {initialLoad && loading ? (
+        <PageLoader label="Loading readings..." />
       ) : filterMode === 'range' && !rangeReady ? (
         <EmptyState
           icon={CalendarRange}
           title="Pick a date range"
           description="Select both From and To dates to see matching readings."
         />
+      ) : loading ? (
+        <SectionLoader label="Loading readings..." minHeight="18rem" />
       ) : readings.length === 0 ? (
         <EmptyState
           icon={ListOrdered}
@@ -355,29 +363,14 @@ export default function ReadingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">
-              Page {pagination.page} of {pagination.totalPages} · {pagination.total} total
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= pagination.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit || PAGE_SIZE}
+            disabled={loading}
+            onPageChange={setPage}
+          />
         </>
       )}
 

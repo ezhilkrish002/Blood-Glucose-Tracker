@@ -1,20 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, UserPlus, Users, X } from 'lucide-react';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import EmptyState from '../components/common/EmptyState';
-import LoadingSpinner from '../components/common/LoadingSpinner';
+import PageLoader from '../components/common/PageLoader';
+import Pagination from '../components/common/Pagination';
+import SectionLoader from '../components/common/SectionLoader';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 import * as doctorApi from '../services/doctorService';
+
+const SEARCH_PAGE_SIZE = 10;
+const ASSIGNED_PAGE_SIZE = 10;
 
 export default function PatientsPage() {
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searchPagination, setSearchPagination] = useState({
+    page: 1,
+    totalPages: 1,
+    total: 0,
+    limit: SEARCH_PAGE_SIZE,
+  });
+  const [searchPage, setSearchPage] = useState(1);
   const [searching, setSearching] = useState(false);
+  const [assignedPage, setAssignedPage] = useState(1);
   const [assigningId, setAssigningId] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [removeLoading, setRemoveLoading] = useState(false);
@@ -25,16 +39,22 @@ export default function PatientsPage() {
     try {
       const res = await doctorApi.listPatients();
       setPatients(res.data.patients || []);
+      setAssignedPage(1);
     } catch (err) {
       toast.error(err.message || 'Failed to load patients');
     } finally {
       setLoading(false);
+      setInitialLoad(false);
     }
   };
 
   useEffect(() => {
     loadAssigned();
   }, []);
+
+  useEffect(() => {
+    setSearchPage(1);
+  }, [query]);
 
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -44,10 +64,18 @@ export default function PatientsPage() {
       try {
         const res = await doctorApi.searchPatients({
           q: query.trim(),
-          page: 1,
-          limit: 20,
+          page: searchPage,
+          limit: SEARCH_PAGE_SIZE,
         });
         setSearchResults(res.data.patients || []);
+        setSearchPagination(
+          res.data.pagination || {
+            page: searchPage,
+            totalPages: 1,
+            total: 0,
+            limit: SEARCH_PAGE_SIZE,
+          }
+        );
       } catch (err) {
         toast.error(err.message || 'Search failed');
       } finally {
@@ -58,7 +86,19 @@ export default function PatientsPage() {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
-  }, [query]);
+  }, [query, searchPage]);
+
+  const assignedTotalPages = Math.max(1, Math.ceil(patients.length / ASSIGNED_PAGE_SIZE));
+  const pagedAssigned = useMemo(() => {
+    const start = (assignedPage - 1) * ASSIGNED_PAGE_SIZE;
+    return patients.slice(start, start + ASSIGNED_PAGE_SIZE);
+  }, [patients, assignedPage]);
+
+  useEffect(() => {
+    if (assignedPage > assignedTotalPages) {
+      setAssignedPage(assignedTotalPages);
+    }
+  }, [assignedPage, assignedTotalPages]);
 
   const handleAssign = async (patientId) => {
     setAssigningId(patientId);
@@ -89,6 +129,10 @@ export default function PatientsPage() {
     }
   };
 
+  if (initialLoad && loading) {
+    return <PageLoader label="Loading patients..." />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -114,7 +158,7 @@ export default function PatientsPage() {
 
         <div className="mt-4 space-y-2">
           {searching ? (
-            <LoadingSpinner label="Searching…" />
+            <SectionLoader label="Searching patients..." minHeight="8rem" bordered={false} />
           ) : searchResults.length === 0 ? (
             <p className="text-sm text-muted">
               {query.trim()
@@ -122,24 +166,34 @@ export default function PatientsPage() {
                 : 'No unassigned patients available right now.'}
             </p>
           ) : (
-            searchResults.map((patient) => (
-              <div
-                key={patient.id}
-                className="flex flex-col gap-3 rounded-xl border border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="font-medium text-text">{patient.name}</p>
-                  <p className="text-sm text-muted">{patient.email}</p>
-                </div>
-                <Button
-                  size="sm"
-                  loading={assigningId === patient.id}
-                  onClick={() => handleAssign(patient.id)}
+            <>
+              {searchResults.map((patient) => (
+                <div
+                  key={patient.id}
+                  className="flex flex-col gap-3 rounded-xl border border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  Assign
-                </Button>
-              </div>
-            ))
+                  <div>
+                    <p className="font-medium text-text">{patient.name}</p>
+                    <p className="text-sm text-muted">{patient.email}</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    loading={assigningId === patient.id}
+                    onClick={() => handleAssign(patient.id)}
+                  >
+                    Assign
+                  </Button>
+                </div>
+              ))}
+              <Pagination
+                page={searchPagination.page}
+                totalPages={searchPagination.totalPages}
+                total={searchPagination.total}
+                limit={searchPagination.limit || SEARCH_PAGE_SIZE}
+                disabled={searching}
+                onPageChange={setSearchPage}
+              />
+            </>
           )}
         </div>
       </section>
@@ -151,7 +205,7 @@ export default function PatientsPage() {
         </div>
 
         {loading ? (
-          <LoadingSpinner />
+          <SectionLoader label="Loading assigned patients..." minHeight="14rem" />
         ) : patients.length === 0 ? (
           <EmptyState
             icon={Search}
@@ -159,63 +213,74 @@ export default function PatientsPage() {
             description="Search above to assign a patient and start reviewing their reports."
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-            <div className="hidden md:block">
-              <table className="min-w-full text-left text-sm">
-                <thead className="bg-background/80 text-muted">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Name</th>
-                    <th className="px-4 py-3 font-medium">Email</th>
-                    <th className="px-4 py-3 font-medium text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.map((patient) => (
-                    <tr key={patient.id} className="border-t border-border">
-                      <td className="px-4 py-3 font-medium text-text">{patient.name}</td>
-                      <td className="px-4 py-3 text-muted">{patient.email}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
-                          <Link to={`/patients/${patient.id}/reports`}>
-                            <Button size="sm" variant="outline">
-                              View reports
-                            </Button>
-                          </Link>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setRemoving(patient)}
-                          >
-                            <X size={14} />
-                            Remove
-                          </Button>
-                        </div>
-                      </td>
+          <>
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="hidden md:block">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="bg-background/80 text-muted">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Name</th>
+                      <th className="px-4 py-3 font-medium">Email</th>
+                      <th className="px-4 py-3 font-medium text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {pagedAssigned.map((patient) => (
+                      <tr key={patient.id} className="border-t border-border">
+                        <td className="px-4 py-3 font-medium text-text">{patient.name}</td>
+                        <td className="px-4 py-3 text-muted">{patient.email}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex justify-end gap-2">
+                            <Link to={`/patients/${patient.id}/reports`}>
+                              <Button size="sm" variant="outline">
+                                View reports
+                              </Button>
+                            </Link>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setRemoving(patient)}
+                            >
+                              <X size={14} />
+                              Remove
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="space-y-3 p-3 md:hidden">
+                {pagedAssigned.map((patient) => (
+                  <div key={patient.id} className="rounded-xl border border-border p-3">
+                    <p className="font-medium text-text">{patient.name}</p>
+                    <p className="text-sm text-muted">{patient.email}</p>
+                    <div className="mt-3 flex gap-2">
+                      <Link to={`/patients/${patient.id}/reports`} className="flex-1">
+                        <Button size="sm" variant="outline" className="w-full">
+                          View reports
+                        </Button>
+                      </Link>
+                      <Button size="sm" variant="ghost" onClick={() => setRemoving(patient)}>
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3 p-3 md:hidden">
-              {patients.map((patient) => (
-                <div key={patient.id} className="rounded-xl border border-border p-3">
-                  <p className="font-medium text-text">{patient.name}</p>
-                  <p className="text-sm text-muted">{patient.email}</p>
-                  <div className="mt-3 flex gap-2">
-                    <Link to={`/patients/${patient.id}/reports`} className="flex-1">
-                      <Button size="sm" variant="outline" className="w-full">
-                        View reports
-                      </Button>
-                    </Link>
-                    <Button size="sm" variant="ghost" onClick={() => setRemoving(patient)}>
-                      Remove
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+            <Pagination
+              page={assignedPage}
+              totalPages={assignedTotalPages}
+              total={patients.length}
+              limit={ASSIGNED_PAGE_SIZE}
+              disabled={loading}
+              onPageChange={setAssignedPage}
+            />
+          </>
         )}
       </section>
 

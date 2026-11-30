@@ -1,3 +1,5 @@
+import { Loader2 } from 'lucide-react';
+
 export default function Button({
   children,
   variant = 'primary',
@@ -30,10 +32,15 @@ export default function Button({
       type={type}
       className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...props}
     >
       {loading && (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
+        <Loader2
+          size={size === 'sm' ? 14 : 16}
+          className="animate-sweety-spin shrink-0"
+          aria-hidden="true"
+        />
       )}
       {children}
     </button>
